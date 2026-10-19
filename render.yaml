@@ -4,5 +4,5 @@ services:
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: free
-    healthCheckPath: /index.html
+    healthCheckPath: /healthz
     autoDeployTrigger: commit

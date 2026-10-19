@@ -19,6 +19,10 @@ const PORT = process.env.PORT || 80;
 
 const app = express();
 
+// Health check for the hosting platform — registered before the auth gate
+// so it always answers 200, even when the presenter pages require login.
+app.get('/healthz', (req, res) => res.status(200).send('ok'));
+
 /* ------------------------------------------------------------------ */
 /*  Presenter gate (Basic Auth)                                        */
 /*                                                                     */
