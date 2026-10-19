@@ -34,6 +34,14 @@ docker compose build && docker compose up -d
 
 The app will be available on port 80 inside the container.
 
+### Deploying on Render
+
+The live instance runs on Render as a Docker web service **created manually in the dashboard, not as a Blueprint**, so `render.yaml` is not applied — configure the service in the Render dashboard:
+
+- **Health Check Path**: `/healthz` (the presenter pages require login, so `/index.html` returns 401 and fails the check)
+- **Environment**: set `PRESENTER_USER` and `PRESENTER_PASS` to require Basic Auth on the presenter pages (`/`, `/index.html`, `/presentation.html`). The audience pages (`review`, `remote`, `qa`) stay public.
+- Pushes to `main` auto-deploy.
+
 ### Usage
 
 1. Drag and drop a PDF, or one or more Video/Image files onto the landing screen, or click to browse.

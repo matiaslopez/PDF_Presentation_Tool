@@ -1,3 +1,8 @@
+# NOTE: the live service (pdf-presentation-tool.onrender.com) was created by
+# hand in the Render dashboard, NOT as a Blueprint — Render does not read this
+# file. Any change here (health check path, plan, etc.) must also be made in
+# the dashboard (Settings / Environment). Kept as a reference for recreating
+# the service as a Blueprint.
 services:
   - type: web
     name: pdf-presentation-tool
