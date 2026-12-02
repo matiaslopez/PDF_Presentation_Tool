@@ -1,0 +1,250 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usetheme{default}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+
+\definecolor{good}{RGB}{34,139,80}
+\definecolor{bad}{RGB}{190,40,40}
+\definecolor{accent}{RGB}{20,70,140}
+
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{title}{fg=white, bg=accent}
+\setbeamercolor{frametitle}{fg=white, bg=accent}
+
+\lstdefinestyle{pseudo}{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{accent},
+  commentstyle=\itshape\color{gray},
+  morekeywords={para, cada, si, sino, funcion, retornar, en},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{gray!40},
+  backgroundcolor=\color{gray!5},
+  xleftmargin=4pt,
+  framexleftmargin=4pt,
+}
+
+\title{Cuando una funci\'on de $O(1)$ se convierte en $O(n^2)$}
+\subtitle{Anatom\'ia de un incidente real de consumo de datos}
+\author{}
+\date{}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{El escenario}
+  \begin{itemize}
+    \item Una aplicaci\'on cliente-servidor con un \textbf{servidor de mensajer\'ia en tiempo real}: los clientes se conectan, y el servidor les reenv\'ia eventos a medida que ocurren.
+    \item Un caso de uso t\'ipico: \textbf{decenas de clientes} conectados simult\'aneamente durante una sesi\'on en vivo (una clase, un evento).
+    \item Se agrega una funci\'on de \textbf{``ponerse al d\'ia''}: si un cliente se une tarde (o se reconecta), el servidor le manda todo lo que se perdi\'o.
+    \item Sencillo de describir. Sencillo de programar mal.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{La funci\'on de "ponerse al d\'ia"}
+  \begin{center}
+    \begin{tikzpicture}[
+        node distance=10mm and 16mm,
+        box/.style={draw, rounded corners, minimum width=22mm, minimum height=8mm, align=center},
+        server/.style={draw, rounded corners, minimum width=26mm, minimum height=10mm, align=center, fill=accent!10},
+      ]
+      \node[server] (srv) {Servidor\\(guarda el historial)};
+      \node[box] (new) [below=of srv] {Cliente nuevo};
+      \node[box, left=of new] (c1) {Cliente A};
+      \node[box, right=of new] (c2) {Cliente B};
+
+      \draw[-{Latex}, thick, good] (srv) -- (new) node[midway, right] {\footnotesize historial completo};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{2mm}
+  \begin{itemize}
+    \item Esto es exactamente lo que uno espera: el historial se manda \textbf{una vez}, al que lo necesita.
+    \item Costo por evento de conexi\'on: proporcional al tama\~no del historial. Nada m\'as.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{La implementaci\'on ingenua}
+  \begin{lstlisting}[style=pseudo]
+al recibir "cliente se conecta":
+    agregar cliente al conjunto de conectados
+
+    para cada item en el historial:
+        para cada cliente en conectados:
+            enviar(cliente, item)
+  \end{lstlisting}
+  \vspace{2mm}
+  \begin{itemize}
+    \item Parece razonable: ``cuando alguien se conecta, que reciba todo lo que pas\'o''.
+    \item El bug est\'a en el segundo \texttt{para cada}: \textbf{no dice a qui\'en} hay que mandarle el historial.
+    \item El c\'odigo compila, pasa los tests con 2 o 3 clientes de prueba, y se ve bien en un demo.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Lo que en realidad pasa}
+  \begin{center}
+    \begin{tikzpicture}[
+        node distance=9mm and 9mm,
+        box/.style={draw, rounded corners, minimum width=20mm, minimum height=8mm, align=center},
+        server/.style={draw, rounded corners, minimum width=26mm, minimum height=10mm, align=center, fill=accent!10},
+      ]
+      \node[server] (srv) {Servidor};
+      \node[box, below=14mm of srv, xshift=-30mm] (new) {Cliente nuevo};
+      \node[box, left=of new] (c1) {Cliente A};
+      \node[box, right=of new] (c2) {Cliente B};
+      \node[box, right=of c2] (c3) {Cliente C};
+      \node[box, right=of c3] (c4) {Cliente D};
+
+      \draw[-{Latex}, thick, bad] (srv) -- (new) node[midway, left, xshift=-1mm] {\footnotesize};
+      \draw[-{Latex}, thick, bad] (srv) -- (c1);
+      \draw[-{Latex}, thick, bad] (srv) -- (c2);
+      \draw[-{Latex}, thick, bad] (srv) -- (c3);
+      \draw[-{Latex}, thick, bad] (srv) -- (c4);
+    \end{tikzpicture}
+  \end{center}
+  \begin{itemize}
+    \item Un solo evento de conexi\'on reenv\'ia el historial a \textbf{todos los que ya estaban al d\'ia}.
+    \item Los clientes A, B, C y D no necesitaban nada de esto: ya lo hab\'ian recibido antes.
+    \item Con $n$ clientes conectados, cada conexi\'on cuesta $n$ veces m\'as de lo necesario.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{An\'alisis de complejidad}
+  Sea:
+  \begin{itemize}
+    \item $n$ = clientes conectados en un momento dado
+    \item $h$ = tama\~no del historial acumulado en ese momento
+    \item $j$ = cantidad de eventos de conexi\'on/reconexi\'on durante la sesi\'on
+  \end{itemize}
+  \vspace{3mm}
+  \begin{block}{Comportamiento esperado}
+    Cada item nuevo se transmite una vez a los $n$ conectados en ese instante.
+    \[
+      \text{costo} = O(h \cdot n) \quad \text{--- lineal en la audiencia}
+    \]
+  \end{block}
+  \begin{block}{Comportamiento real (con el bug)}
+    Cada uno de los $j$ eventos de conexi\'on reenv\'ia el historial completo a todos los conectados.
+    \[
+      \text{costo} = O(j \cdot h \cdot n)
+    \]
+  \end{block}
+  \pause
+  \textbf{$j$ no es una constante peque\~na}: cada bloqueo de pantalla, cada corte de wifi, cada
+  cambio de aplicaci\'on en un celular genera una reconexi\'on. Con muchos dispositivos en la
+  misma red, $j$ crece solo.
+\end{frame}
+
+\begin{frame}{El incidente real: los n\'umeros}
+  \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{lr}
+      \toprule
+      \textbf{Variable} & \textbf{Valor} \\
+      \midrule
+      Clientes distintos (alumnos) & 30 \\
+      Items en el historial (diapositivas) & 120 \\
+      Eventos de conexi\'on registrados & \textbf{109} \\
+      \quad de los cuales, reconexiones & $\approx$ 79 \\
+      Datos transmitidos en una clase & \textbf{6.46 GB} \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{4mm}
+  \begin{itemize}
+    \item 30 clientes, pero \textbf{109} eventos de conexi\'on: casi 4 conexiones por persona en promedio.
+    \item El comportamiento esperado ($O(h \cdot n)$) hubiera costado bastante menos de 1~GB.
+    \item Las $\approx$79 reconexiones ``de m\'as'' son las que multiplicaron el gasto varias veces por encima de lo esperado --- y las m\'as caras fueron las que ocurrieron \textbf{tarde} en la clase, cuando el historial y la audiencia ya eran grandes.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Una pista que qued\'o a la vista}
+  \begin{itemize}
+    \item El gr\'afico de consumo no mostraba un pico al principio (cuando todos se conectaron por primera vez) sino \textbf{al final} de la clase.
+    \item Con el an\'alisis de $O(j \cdot h \cdot n)$ esto deja de ser raro: una reconexi\'on temprana es barata (historial chico), una reconexi\'on tard\'ia es cara (historial grande, audiencia completa).
+    \item \textbf{Moraleja:} la forma de la curva de consumo puede delatar qu\'e t\'ermino de la f\'ormula est\'a creciendo. Vale la pena mirarla antes de asumir una causa.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]{El arreglo}
+  \begin{lstlisting}[style=pseudo]
+al recibir "cliente se conecta":
+    agregar cliente al conjunto de conectados
+
+    para cada item en el historial:
+        enviar(cliente_nuevo, item)   // solo a quien se conecto
+  \end{lstlisting}
+  \vspace{2mm}
+  \begin{itemize}
+    \item Se saca el segundo \texttt{para cada}. El historial se manda \textbf{solo al cliente que lo pidi\'o}.
+    \item El servidor pasa a guardar el historial una vez (cache) y a servirlo por demanda, en vez de que cada nueva conexi\'on dispare un reenv\'io general.
+    \item Nueva complejidad: $O(j \cdot h)$ --- lineal en las reconexiones, ya no multiplicado por la audiencia.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Antes vs. despu\'es}
+  \begin{table}
+    \centering
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{lcc}
+      \toprule
+       & \textbf{Con el bug} & \textbf{Arreglado} \\
+      \midrule
+      Costo por conexi\'on & \textcolor{bad}{$O(h \cdot n)$} & \textcolor{good}{$O(h)$} \\
+      Costo total (sesi\'on) & \textcolor{bad}{$O(j \cdot h \cdot n)$} & \textcolor{good}{$O(j \cdot h)$} \\
+      Efecto de sumar clientes & \textcolor{bad}{multiplica el costo} & \textcolor{good}{no afecta a los dem\'as} \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{5mm}
+  Un solo factor $n$ de diferencia --- invisible le\'ido l\'inea por l\'inea --- fue el que
+  convirti\'o una funci\'on lineal en una cuadr\'atica de facto.
+\end{frame}
+
+\begin{frame}{La lecci\'on general}
+  \begin{itemize}
+    \item El bug no estaba en un algoritmo complicado. Era un \texttt{for} dentro de otro \texttt{for}
+      que, le\'ido aislado, ten\'ia sentido.
+    \item El patr\'on ``cuando pasa X, notificar a todos los conectados'' es correcto para
+      \textbf{eventos nuevos} (todos necesitan enterarse) y \textbf{incorrecto} para
+      \textbf{poner al d\'ia a uno solo} (los dem\'as ya saben).
+    \item Confundir esos dos casos es f\'acil, porque el c\'odigo para ambos se ve casi id\'entico:
+      un bucle que manda algo a una lista de clientes.
+    \item Con pocos clientes de prueba, la diferencia entre $O(n)$ y $O(n^2)$ es invisible.
+      Con 30 personas reales en una red wifi compartida, dej\'o de serlo.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{Para llevarse}
+  \begin{enumerate}
+    \item Antes de escribir ``enviar a todos los conectados'', pregunt\'a: \textbf{\'este evento es
+      nuevo para todos, o solo para uno?}
+    \item Un caso de prueba con 2 o 3 clientes casi nunca revela un costo que escala con $n^2$:
+      hace falta pensar la complejidad, no solo probarla.
+    \item Las reconexiones (wifi, celulares, redes compartidas) no son un caso raro ---
+      son parte normal del tr\'afico, y hay que dise\~nar asumiendo que van a pasar seguido.
+    \item La forma de una curva de consumo (d\'onde est\'a el pico) es evidencia: úsenla para
+      distinguir entre hip\'otesis antes de salir a buscar el bug a ciegas.
+  \end{enumerate}
+\end{frame}
+
+\begin{frame}
+  \centering
+  {\Large \textcolor{accent}{\textbf{Preguntas}}}
+\end{frame}
+
+\end{document}
