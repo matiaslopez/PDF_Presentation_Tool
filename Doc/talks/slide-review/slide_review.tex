@@ -261,7 +261,7 @@
     \item \textbf{Volver atrás no quita acceso}: lo que se mostró, queda (el punto más lejano, no la slide actual)
     \item \textbf{Llega alguien tarde}: el servidor le manda lo ya compartido, \emph{sólo a él}
     \item \textbf{Se corta el Wi-Fi o recarga la página}: baja sólo lo que le falta (lo demás lo guardó el celular)
-    \item \textbf{Se corta la red del presentador}: se reconecta solo, sin echar a los alumnos
+    \item \textbf{Se corta la red del presentador}: se reconecta solo, pero hoy los alumnos quedan afuera \muted{(bug, ver Limitaciones)}
     \item \textbf{Pausa}: se sigue capturando, pero no se envía; al reanudar se manda la slide actual
     \item \textbf{Saltar de la 3 a la 20}: se comparten la 3 y la 20, \emph{no} la 4--19
     \item \textbf{Otro archivo}: los celulares vacían su galería
@@ -362,7 +362,7 @@
 \begin{frame}{Limitaciones y próximos pasos}
   \begin{itemize}
     \item Sólo PDF: video e imágenes no tienen Review (y no los probé)
-    \item Si se cierra la ventana del presentador, termina la sesión (un corte de red sí se recupera solo)
+    \item Si se corta la red del presentador, los alumnos quedan afuera (tienen que tocar \emph{Retry}) y quien entra después no recibe lo anterior \muted{(bug, apéndice A7)}
     \item Las imágenes pasan por el servidor: $\sim$2\,MB por alumno en una clase de 40 slides
     \item Los alumnos entran con el enlace secreto, sin login (alcanza para un aula)
   \end{itemize}

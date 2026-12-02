@@ -78,6 +78,8 @@ The live instance runs on Render as a Docker web service **created manually in t
 3. As you advance through the deck, each slide is pushed to connected phones the moment it's first shown
 4. Students can tap any slide already shown to view it full-screen and swipe between them -- slides you haven't reached yet are never sent, so there's no way to see ahead
 5. If you go back to recap an earlier slide, students keep access to everything already shown (the furthest point reached, not just the current slide)
+6. Use **Pause Updates** in the Review panel before showing something students shouldn't keep (e.g. a solution): slides shown while paused are never shared, unless you show them again after resuming
+7. Students can also open the same link on a laptop to download slides or copy them into their notes (copying requires HTTPS)
 
 ### Webcam
 
@@ -86,6 +88,16 @@ The live instance runs on Render as a Docker web service **created manually in t
 3. The preview shows your face in a mirrored circular bubble
 4. Click **Confirm** to show the bubble to the audience
 5. The webcam is automatically hidden during **Blackout** mode to maintain focus
+
+## Tests
+
+`tests/test_pausa.py` is an end-to-end regression test for Slide Review's Pause (it drives the presenter and a phone with Playwright and restarts the server to simulate presenter reconnects):
+
+```bash
+npm run build
+pip install playwright        # uses the installed Google Chrome
+python3 tests/test_pausa.py   # starts its own server on port 8091; exits 1 on failure
+```
 
 ## Keyboard Shortcuts
 

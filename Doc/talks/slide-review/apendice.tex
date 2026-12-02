@@ -74,7 +74,7 @@
     \code{page-image}     & presentador $\to$ celulares & una slide (dataURL WebP); el server la guarda \\
     \code{current-page}   & presentador $\to$ celulares & cuál está en vivo (Follow); el server la guarda \\
     \code{deck-reset}     & presentador $\to$ celulares & otro archivo: se vacían caché y galerías \\
-    \code{resume-session} & presentador $\to$ server & reconexión sin echar a los alumnos \\
+    \code{resume-session} & presentador $\to$ server & reconexión: retoma la sesión si el server todavía la tiene (ver A7) \\
   \end{tabularx}
 
   \vspace{0.8em}
@@ -149,3 +149,20 @@
     \item Imagen enviada como \emph{dataURL} base64 dentro de JSON ($+33\%$ sobre el binario): margen de mejora
   \end{itemize}
 \end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A7 · Bug abierto: un corte del presentador echa a los alumnos}
+  \footnotesize
+  Al cerrarse el socket del presentador, \code{server.js} destruye la sesión enseguida (\code{session-closed} a todos) y \textbf{no verifica que sea el presentador actual}. Verificado con un cliente WebSocket contra el server:
+
+  \vspace{0.4em}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}l X@{}}
+    \textbf{Corte limpio} & El server ve el cierre: los alumnos reciben “Presentation ended” y tienen que tocar \emph{Retry}. Al volver con \code{resume-session} la sesión es nueva, con \code{reviewPageCache} vacía: \textbf{quien entra después no recibe las slides anteriores}. \\
+    \textbf{Corte “a medias”} & El presentador se reconecta antes de que el server note la muerte del socket viejo (típico en Wi-Fi). Cuando el viejo por fin se cierra, \textbf{destruye la sesión que el nuevo retomó}: alumnos afuera, los nuevos reciben “Session not found” y lo que manda el presentador se descarta sin aviso. \\
+  \end{tabularx}
+
+  \vspace{0.5em}
+  \textbf{Arreglo propuesto:} en el \code{close}, ignorar el socket si ya no es \code{session.presenter}; y en vez de destruir al instante, esperar un tiempo de gracia a un \code{resume-session} antes de cerrar la sesión.
+\end{frame}
+
