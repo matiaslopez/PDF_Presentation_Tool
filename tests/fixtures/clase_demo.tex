@@ -1,0 +1,93 @@
+% Clase de ejemplo para sacar screenshots de la herramienta.
+\documentclass[aspectratio=169,12pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usepackage{pgfpages}
+\setbeameroption{show notes on second screen=right}
+\usetheme{Madrid}
+\usecolortheme{beaver}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{note page}{bg=white,fg=black}
+\title{Probabilidad: dados y monedas}
+\subtitle{Clase 3}
+\author{Cátedra de Estadística}
+\date{}
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+\note{Saludar. Recordar entrega del TP 1 el viernes.}
+
+\begin{frame}{Espacio muestral}
+  \begin{itemize}
+    \item Un dado: $\Omega = \{1,2,3,4,5,6\}$
+    \item Dos monedas: $\Omega = \{CC, CX, XC, XX\}$
+    \item Cada resultado equiprobable $\Rightarrow P(A) = \dfrac{|A|}{|\Omega|}$
+  \end{itemize}
+  \vspace{1em}
+  \centering
+  \begin{tikzpicture}
+    \foreach \i in {1,...,6} { \draw[fill=red!10, rounded corners] (\i*1.3,0) rectangle ++(1,1); \node at (\i*1.3+0.5,0.5) {\Large \i}; }
+  \end{tikzpicture}
+\end{frame}
+\note{Preguntar: ¿qué pasa si el dado está cargado? Deja de valer la fórmula.}
+
+\begin{frame}{Dos dados: la suma}
+  \centering
+  \begin{tikzpicture}[scale=0.62]
+    \foreach \x in {1,...,6} \foreach \y in {1,...,6} {
+      \pgfmathtruncatemacro{\s}{\x+\y}
+      \pgfmathsetmacro{\c}{100-abs(\s-7)*14}
+      \fill[red!\c!white] (\x,-\y) rectangle ++(1,1);
+      \node at (\x+0.5,-\y+0.5) {\footnotesize\s};
+    }
+    \foreach \x in {1,...,6} \node at (\x+0.5,1.4) {\x};
+    \foreach \y in {1,...,6} \node at (0.4,-\y+0.5) {\y};
+  \end{tikzpicture}
+  \par\vspace{0.5em}\small El 7 es la suma más probable: $6/36 = 1/6$
+\end{frame}
+\note{Señalar la diagonal del 7. Comparar con el 2 y el 12.}
+
+\begin{frame}{Ejercicio}
+  \begin{block}{Ejercicio 1}
+    Se tiran dos dados. ¿Cuál es la probabilidad de que la suma sea \textbf{mayor o igual a 10}?
+  \end{block}
+  \vspace{1em}
+  \begin{block}{Ejercicio 2}
+    Se tiran tres monedas. ¿Cuál es la probabilidad de obtener \textbf{al menos una cara}?
+  \end{block}
+  \vspace{1em}
+  \centering\small Tienen 5 minutos.
+\end{frame}
+\note{Dar 5 minutos. Pausar Slide Review antes de pasar a la solución si no quiero que quede en los celulares.}
+
+\begin{frame}{Solución}
+  \textbf{Ejercicio 1.} Sumas 10, 11, 12: $3 + 2 + 1 = 6$ casos
+  \[ P(S \ge 10) = \frac{6}{36} = \frac{1}{6} \]
+  \textbf{Ejercicio 2.} Complemento: ninguna cara $= XXX$
+  \[ P(\text{al menos una } C) = 1 - \frac{1}{8} = \frac{7}{8} \]
+\end{frame}
+\note{Remarcar el truco del complemento.}
+
+\begin{frame}{Independencia}
+  \begin{itemize}
+    \item $A$ y $B$ son independientes si $P(A \cap B) = P(A)\,P(B)$
+    \item Ejemplo: el resultado del primer dado no afecta al segundo
+    \item Contraejemplo: sacar dos cartas \emph{sin reposición}
+  \end{itemize}
+\end{frame}
+\note{Ojo con confundir independientes con disjuntos.}
+
+\begin{frame}{Resumen}
+  \begin{enumerate}
+    \item Espacio muestral y eventos
+    \item Regla de Laplace para casos equiprobables
+    \item Complemento: $P(A^c) = 1 - P(A)$
+    \item Independencia
+  \end{enumerate}
+  \vspace{1em}
+  \centering Próxima clase: \textbf{probabilidad condicional}
+\end{frame}
+\note{Cerrar. Recordar el TP.}
+\end{document}
