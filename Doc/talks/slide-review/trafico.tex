@@ -1,0 +1,46 @@
+% Slide compartida: cuánta transferencia genera Slide Review
+\begin{frame}{¿Cuánto tráfico genera?}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \textbf{Hoy} {\footnotesize\muted{(medido: 3 PDFs, 59 slides)}}
+      \begin{itemize}\small
+        \item Cada slide viaja como imagen de \textbf{$\sim$50\,KB} \muted{(entre 12 y 93\,KB)}
+        \item Formato WebP: en la clase de ejemplo, 26\,KB contra 44\,KB con el JPEG original
+        \item Clase de 40 slides $\approx$ \textbf{2\,MB por alumno}
+        \item Quien entra tarde o recarga: \textbf{no le cuesta nada a los demás}
+      \end{itemize}
+      \vspace{0.3em}
+      \renewcommand{\arraystretch}{1.2}
+      \small
+      \begin{tabular}{@{}lr@{}}
+        \textbf{Alumnos} & \textbf{Salida del servidor} \\\hline
+        10 & $\sim$20\,MB \\
+        30 & \textbf{$\sim$60\,MB} \\
+        60 & $\sim$120\,MB \\
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\color{bad}\faExclamationTriangle\ Antes: un incidente real}
+        \small
+        Una clase con 30 alumnos y 120 slides consumió \textbf{6,46\,GB}.
+        \par\vspace{0.3em}
+        Hubo 109 conexiones (celulares que se bloquean, Wi-Fi que se corta), y \textbf{cada una le reenviaba todo a todos} los que ya estaban.
+      \end{block}
+      \vspace{0.2em}
+      \begin{block}{\color{ok}\faCheck\ El arreglo}
+        \small
+        El servidor guarda lo compartido y se lo manda \textbf{sólo a quien entra}; el celular recuerda lo que ya tiene y pide sólo lo que le falta.
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}
+  \centering\scriptsize\muted{Detalle de la medición: apéndice A6 \quad·\quad Análisis del incidente: charla “Complejidad accidental”}
+\end{frame}
+\note{
+\begin{itemize}
+\item Medido con un script que escucha los mensajes que recibe un celular (apéndice A6), con el código actual.
+\item Verificado: cuando entra un celular nuevo, los que ya estaban reciben 0 bytes; un celular que recarga la página también recibe 0.
+\item El incidente: el gráfico de consumo tenía el pico al final de la clase, no al principio: las reconexiones tardías eran las caras (historial grande, audiencia completa).
+\item Con el arreglo, esa misma clase serían $\sim$120 slides $\times$ 50\,KB $\times$ 30 $\approx$ 180\,MB (estimado).
+\end{itemize}
+}

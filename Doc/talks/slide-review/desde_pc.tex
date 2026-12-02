@@ -1,0 +1,31 @@
+% Slide compartida: Slide Review abierto desde la compu
+\begin{frame}{También desde la compu: copiar y pegar}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \shot[width=\linewidth]{30_pc_browse_crop}
+      \capt{El mismo enlace, abierto en una notebook}
+      \vspace{0.3em}
+      \shot[width=0.9\linewidth]{31_pc_lightbox_copied}
+      \capt{\textbf{Copy}: la slide queda en el portapapeles}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{itemize}
+        \small
+        \item El alumno que toma apuntes en la compu abre el \textbf{mismo enlace} del QR
+        \item \textbf{Copy} $\to$ pegar directo en Word, Google Docs, OneNote, Notion\ldots
+        \item \textbf{Download} guarda la slide como imagen
+        \item Las mismas reglas: sólo lo que ya se proyectó
+      \end{itemize}
+      \vspace{0.6em}
+      {\footnotesize\muted{\faInfoCircle\ Copiar necesita una conexión segura (HTTPS): en el sitio publicado funciona; en una red local por \texttt{http://} con IP, el botón dice “Not supported” (Download sí anda).}}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{
+\begin{itemize}
+\item Caso de uso: apuntes en Word con las slides intercaladas.
+\item El portapapeles sólo acepta PNG, así que se convierte en el momento de copiar.
+\item Ojo en la demo local: por IP no hay HTTPS y Copy falla. Para mostrarlo, abrir con \texttt{localhost} en la misma compu, o usar el sitio publicado.
+\end{itemize}
+}

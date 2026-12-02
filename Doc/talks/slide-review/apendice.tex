@@ -1,0 +1,151 @@
+% Apéndice técnico compartido por slide_review.tex y slide_review_standalone.tex
+% (requiere los colores, \code, \muted y estilos tikz definidos en estilo.tex)
+
+\appendix
+\begin{frame}
+  \centering\vspace{2em}
+  {\Huge\color{acc} Apéndice técnico}\par\vspace{1em}
+  \muted{Archivos, funciones y mensajes}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A1 · Arquitectura con archivos}
+  \centering
+  \begin{tikzpicture}[node distance=8mm and 10mm, scale=0.92, transform shape]
+    \node[nd, minimum width=34mm, minimum height=14mm] (pres) {\textbf{Presentador}\\\code{index.html}};
+    \node[nd, minimum width=34mm, minimum height=14mm, right=30mm of pres] (aud) {\textbf{Audiencia}\\\code{presentation.html}};
+    \draw[ar, {Latex[length=2.2mm]}-{Latex[length=2.2mm]}] (pres) -- node[lb, above]{BroadcastChannel} node[lb, below]{+ WebRTC (webcam)} (aud);
+    \node[sv, below=12mm of pres, minimum width=34mm] (srv) {\textbf{Node.js} \code{server.js}\\Express · \code{ws} · \code{/api/qr} · \code{/healthz}};
+    \draw[ar, {Latex[length=2.2mm]}-{Latex[length=2.2mm]}] (pres) -- node[lb, left]{WebSocket \code{/ws}} (srv);
+    \node[ph, right=14mm of srv] (rem) {Remoto\\\code{remote.html}};
+    \node[ph, right=4mm of rem] (qa) {Q\&A\\\code{qa.html}};
+    \node[ph, right=4mm of qa, draw=ok, line width=1.2pt] (rev) {\textbf{Review}\\\code{review.html}};
+    \draw[ar] (rem) -- (srv);
+    \draw[ar] (qa.south) to[bend left=18] (srv.south east);
+    \draw[ar] (rev.south) to[bend left=22] (srv.south);
+  \end{tikzpicture}
+
+  \vspace{0.8em}
+  \footnotesize
+  \begin{tabular}{@{}ll@{}}
+    \code{data/js/pdfRenderer.js} & PDF.js, hi-DPI, recorte Beamer / Google Docs \\
+    \code{data/js/communication.js} & BroadcastChannel con fallback \code{postMessage} \\
+    \code{data/js/remoteManager.js} & cliente WebSocket (remoto, Q\&A, Review) \\
+    \code{data/js/videoSync.js} & sincroniza play / pause / seek / velocidad \\
+    \code{data/public/sw.js} & service worker (PWA, offline) \\
+  \end{tabular}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A2 · Flujo de una slide, con funciones}
+  \centering
+  \begin{tikzpicture}[node distance=9mm and 13mm, nd/.append style={font=\scriptsize}]
+    \node[nd, minimum height=13mm] (r) {\code{renderAllPreviews()}\\\code{slides.js}};
+    \node[nd, right=of r, minimum height=13mm] (c) {\code{captureReviewPage()}\\WebP $\le$1100px, q=0.82};
+    \node[nd, right=of c, minimum height=13mm] (m) {\code{uiState}\\\code{.reviewImages}};
+    \node[nd, below=of m, minimum height=13mm] (s) {\code{sendReviewPage()}\\$\to$ \code{sendPageImage()}};
+    \node[sv, below=of c, minimum height=13mm] (sv) {\code{server.js}\\\code{reviewPageCache}\\+ broadcast};
+    \node[ph, below=of r, minimum height=13mm] (p) {\code{review.html}\\\code{Map} + \code{localStorage}};
+    \draw[ar] (r) -- (c);
+    \draw[ar] (c) -- (m);
+    \draw[ar] (m) -- (s);
+    \draw[ar] (s) -- (sv);
+    \draw[ar] (sv) -- (p);
+  \end{tikzpicture}
+
+  \vspace{0.6em}
+  \footnotesize
+  \begin{itemize}
+    \item Recorte con \code{renderPage()}: \code{clip: 'left'} (Beamer) o \code{'top'} (Google Docs), en un canvas fuera de pantalla
+    \item \code{reviewSentPages} evita reenvíos; \code{reviewPaused} retiene sin descartar
+    \item \code{syncReviewWithClients()}: al activar Review y al reconectar, envía lo capturado y no enviado + la slide actual
+    \item \code{join-review} trae \code{havePages}: el server manda desde \code{reviewPageCache} sólo lo que falta, sólo a ese socket
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A3 · Protocolo WebSocket}
+  \footnotesize
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \textbf{Mensaje} & \textbf{De $\to$ a} & \textbf{Para qué} \\\hline\noalign{\vspace{3pt}}
+    \code{join-review} + \code{havePages} & celular $\to$ server & unirse; el server responde sólo con lo que falta \\
+    \code{review-client-joined}/\code{-left} & server $\to$ presentador & contador de alumnos \\
+    \code{page-image}     & presentador $\to$ celulares & una slide (dataURL WebP); el server la guarda \\
+    \code{current-page}   & presentador $\to$ celulares & cuál está en vivo (Follow); el server la guarda \\
+    \code{deck-reset}     & presentador $\to$ celulares & otro archivo: se vacían caché y galerías \\
+    \code{resume-session} & presentador $\to$ server & reconexión sin echar a los alumnos \\
+  \end{tabularx}
+
+  \vspace{0.8em}
+  \begin{itemize}
+    \item Todo pasa por el server, que valida el rol: un celular no puede emitir \code{page-image} ni \code{current-page}
+    \item \code{sessionId} de 64 caracteres, compartida con Remoto y Q\&A
+    \item Páginas del presentador (\code{/}, \code{index.html}, \code{presentation.html}) con Basic Auth si están \code{PRESENTER\_USER}/\code{PRESENTER\_PASS}
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A4 · Historia de cambios}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l l >{\raggedright\arraybackslash}p{0.62\textwidth}@{}}
+    \textbf{Commit} & \textbf{Fecha} & \textbf{Cambio} \\\hline\noalign{\vspace{2pt}}
+    \code{84138e0} & 12/08 & Slide Review: \code{review.html} (782 líneas), rol \code{review-audience}, captura, modal, pausa, QR grande. Fix del contador de visitas; \code{render.yaml} \\
+    \code{d9c2545} & 12/08 & \code{sw.js}: sólo cachea respuestas \code{ok}; \code{CACHE\_NAME} por build \\
+    \code{ec376c8} & 20/08 & Historial sólo al cliente que entra (cache en el server) --- el bug de los 6,46\,GB \\
+    \code{dd97a46} & 20/08 & Basic Auth para las páginas del presentador \\
+    \code{b736b32} & 20/08 & WebP en lugar de JPEG \\
+    \code{6581a9d} & 20/08 & Caché en el celular (\code{localStorage}) + \code{havePages} \\
+    \code{f1bb252} & 21/08 & Envía la slide en pantalla al activar Review; reconexión del presentador (\code{resume-session}) \\
+    \code{b30613a} & 21/08 & Follow más grande; contador visible con el QR oculto \\
+    \code{acbf402} & 19/10 & \code{/healthz} (con login, \code{/index.html} da 401) \\
+    \code{c3c215f} & 19/10 & Doc: el servicio en Render no es Blueprint (\code{render.yaml} es sólo referencia) \\
+    \code{ae98b49} & 02/12 & Pausa: lo retenido no se filtra al reactivar Review ni al reconectar (A5) \\
+  \end{tabular}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A5 · Bug de la pausa (corregido en \code{ae98b49})}
+  \footnotesize
+  \textbf{Síntoma:} pausar, mostrar la solución, volver y reanudar; si después se oculta y vuelve a mostrar el QR \emph{o se corta la red del presentador}, la solución llegaba a los celulares.
+
+  \vspace{0.3em}
+  \textbf{Causa:} \code{syncReviewWithClients()} (de \code{f1bb252}) reenvía todo lo capturado y no enviado. No distinguía entre una slide \emph{no enviada por falta de conexión} (hay que mandarla) y una \emph{retenida por la pausa} (no).
+
+  \vspace{0.3em}
+  \textbf{Arreglo:} \code{uiState.reviewWithheldPages}. \code{captureReviewPage()} marca la slide al \emph{mostrarla} en pausa y la desmarca al mostrarla sin pausa; el sync saltea las marcadas. Se marca al mostrar (no al enviar) para no retener slides que sólo esperaban conexión.
+
+  \vspace{0.4em}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lcc@{}}
+    \textbf{Escenario} (\code{test\_pausa.py}, server reiniciado de verdad) & \textbf{Antes} & \textbf{Después} \\\hline
+    A · Ocultar/mostrar el QR tras la pausa no filtra & \textcolor{bad}{\faTimes} & \textcolor{ok}{\faCheck} \\
+    B · Mostrarla después sin pausa sí la comparte & \textcolor{ok}{\faCheck} & \textcolor{ok}{\faCheck} \\
+    C · Corte de red del presentador no filtra & \textcolor{bad}{\faTimes} & \textcolor{ok}{\faCheck} \\
+    D · Lo no enviado por un corte llega al reconectar & \textcolor{ok}{\faCheck} & \textcolor{ok}{\faCheck} \\
+  \end{tabular}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{A6 · Medición de tráfico}
+  \footnotesize
+  \textbf{Cómo:} \code{measure\_transfer.py} (Playwright) carga el PDF, activa Review, conecta un “celular”, recorre todas las slides y suma los frames \code{page-image} recibidos.
+
+  \vspace{0.3em}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}lrrrr@{}}
+    \textbf{PDF} & \textbf{Slides} & \textbf{Total} & \textbf{Prom.\ WebP} & \textbf{Prom.\ JPEG (antes)} \\\hline
+    \code{clase\_demo.pdf} & 7 & 0,18\,MB & 26\,KB & 44\,KB \\
+    \code{slide\_review.pdf} & 23 & 1,22\,MB & 53\,KB & --- \\
+    \code{slide\_review\_standalone.pdf} & 29 & 1,43\,MB & 49\,KB & --- \\
+  \end{tabular}
+
+  \vspace{0.4em}
+  \begin{itemize}
+    \item Entra un segundo celular al final: recibe todo el historial; \textbf{el que ya estaba recibe 0 bytes}
+    \item El primer celular recarga la página: \textbf{recibe 0 bytes} (caché en \code{localStorage})
+    \item Antes del arreglo, cada ingreso reenviaba todo a todos: con $j$ conexiones, $h$ historial y $n$ conectados, $O(j\cdot h\cdot n)$; ahora $O(j\cdot h)$ en el peor caso, y $\approx 0$ por reconexión gracias a \code{havePages}
+    \item Imagen enviada como \emph{dataURL} base64 dentro de JSON ($+33\%$ sobre el binario): margen de mejora
+  \end{itemize}
+\end{frame}

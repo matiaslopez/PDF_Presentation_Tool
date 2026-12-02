@@ -1,0 +1,56 @@
+% Slide compartida: consumo real medido en el servidor intermedio (después del arreglo)
+% Datos: MB enviados por día, 21/08 al 19/10/2026; sólo días de clase (lunes y miércoles con uso).
+\begin{frame}{Consumo real en clase}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.62\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=\linewidth, height=0.66\textheight,
+          ybar, bar width=9pt, ymin=0, ymax=150,
+          symbolic x coords={24/08,26/08,31/08,02/09,07/09,14/09,16/09,14/10,19/10},
+          xtick=data, x tick label style={font=\tiny, text=muted},
+          y tick label style={font=\tiny, text=muted},
+          ylabel={MB enviados}, ylabel style={font=\scriptsize, text=muted},
+          axis line style={muted!50}, tick style={draw=none},
+          ymajorgrids, grid style={muted!20},
+          axis x line*=bottom, axis y line*=left,
+          enlarge x limits=0.07,
+          nodes near coords, nodes near coords style={font=\tiny, text=fg},
+          point meta=explicit symbolic,
+        ]
+          \addplot[fill=acc, draw=none] coordinates {
+            (24/08,73.43) [] (26/08,52.88) [] (31/08,133.15) [133] (02/09,70.47) []
+            (07/09,48.67) [] (14/09,94.22) [] (16/09,39.86) [] (14/10,73.06) [] (19/10,32.25) [32]
+          };
+          \draw[dashed, muted, line width=0.6pt] ({rel axis cs:0,0} |- {axis cs:24/08,70.47}) -- ({rel axis cs:1,0} |- {axis cs:24/08,70.47})
+            node[pos=1, anchor=south east, font=\tiny, text=muted] {mediana 70\,MB};
+        \end{axis}
+      \end{tikzpicture}
+      \capt{MB enviados por día de clase (lunes y miércoles), 24/08 al 19/10}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \small
+      \textbf{Después del arreglo}
+      \begin{itemize}\small
+        \item 9 clases: \textbf{mediana 70\,MB}, entre 32 y 133\,MB
+        \item $\sim$20--25 conexiones por clase $\Rightarrow$ \textbf{$\sim$3\,MB por alumno}
+      \end{itemize}
+      \vspace{0.4em}
+      \textbf{Antes}
+      \begin{itemize}\small
+        \item Una sola clase: \textbf{\color{bad}6,46\,GB}
+        \item $\approx$\,\textbf{90 veces} más que una clase típica de hoy
+      \end{itemize}
+      \vspace{0.4em}
+      {\scriptsize\muted{Lo enviado es $\sim$14 veces lo recibido (el presentador sube cada slide una vez y el servidor la reparte): menos que las 20--25 conexiones, porque no todos reciben la clase completa.}}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{
+\begin{itemize}
+\item Datos de un servidor intermedio, agrupados por día. Conexiones por clase: 20--25 (de memoria, no medido acá). Los demás días (sin clase o sin usar Review) están casi en cero.
+\item Algunos lunes y miércoles de septiembre y octubre están casi en cero: no hubo clase o no se usó Slide Review.
+\item El pico de 133 MB (31/08): clase más larga o con más alumnos (no lo verifiqué).
+\end{itemize}
+}

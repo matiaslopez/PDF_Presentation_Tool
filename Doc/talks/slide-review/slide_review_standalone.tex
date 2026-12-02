@@ -1,0 +1,402 @@
+% Versión standalone (sin notas del orador, con screenshots) de la presentación
+% sobre PDF Presentation Tool + Slide Review.
+% Compilar:  pdflatex slide_review_standalone.tex   (dos veces)
+% Screenshots: img/  (se regeneran con screenshots.py)
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{estilo}
+
+
+\begin{document}
+
+% ------------------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ------------------------------------------------------------------
+\section{La plataforma}
+\begin{frame}{PDF Presentation Tool}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.42\textwidth}
+      Herramienta web y gratuita para dar presentaciones con \textbf{dos pantallas}: una para quien presenta y otra para el público.
+      \vspace{0.6em}
+      \begin{itemize}
+        \item Se arrastra un PDF (o videos / imágenes) y listo
+        \item \textbf{El archivo nunca se sube}: todo se dibuja en el navegador
+        \item Funciona offline e instalable como app
+        \item Proyecto open source de Damiano Perri
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \centering
+      \shot[width=\linewidth]{01_landing}
+      \capt{Pantalla de inicio: arrastrar el archivo y empezar}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Vista del presentador}
+  \centering
+  \shot[width=0.7\textwidth]{02_presenter}
+  \vspace{0.4em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.24\textwidth}\centering\small\textbf{\color{acc}Izquierda}\\\muted{todas las slides}\end{column}
+    \begin{column}{0.24\textwidth}\centering\small\textbf{\color{acc}Centro}\\\muted{la slide actual}\end{column}
+    \begin{column}{0.24\textwidth}\centering\small\textbf{\color{acc}Derecha}\\\muted{la que viene}\end{column}
+    \begin{column}{0.24\textwidth}\centering\small\textbf{\color{acc}Abajo}\\\muted{notas, reloj y botones}\end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Lo que ve el público}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \shot[width=\linewidth]{03_audience}
+      \capt{Ventana de la audiencia, para el proyector o segundo monitor}
+    \end{column}
+    \begin{column}{0.38\textwidth}
+      \begin{itemize}
+        \item Sólo la slide, a pantalla completa
+        \item Las \textbf{notas del orador} quedan del lado del presentador
+        \item Si el PDF se generó con notas (LaTeX Beamer o Google Slides), la herramienta las separa sola
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{El celular como herramienta}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.22\textwidth}
+      \centering
+      \shot[height=0.6\textheight]{23_phone_remote}
+      \capt{Control remoto}
+    \end{column}
+    \begin{column}{0.22\textwidth}
+      \centering
+      \shot[height=0.6\textheight]{24_phone_qa}
+      \capt{Pregunta anónima}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \shot[width=\linewidth]{20_audience_qa_qr}
+      \capt{El público escanea el QR para mandar preguntas}
+      \vspace{0.4em}
+      \begin{itemize}\small
+        \item \textbf{Remoto}: pasar slides desde el teléfono
+        \item \textbf{Q\&A}: las preguntas le llegan al presentador en vivo
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Y más}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \shot[width=\linewidth]{22_audience_break}
+      \capt{Recreo: cuenta regresiva en la pantalla del público}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \begin{itemize}
+        \item[\faPen] Láser, spotlight, zoom y pizarra sobre la slide
+        \item[\faStopwatch] Reloj de la sesión con duración objetivo
+        \item[\faMoon] Pantalla en negro con una tecla
+        \item[\faVideo] Burbuja con la webcam del presentador
+        \item[\faFilm] \textbf{Videos} sincronizados (play, pausa, saltos)
+        \item[\faImage] \textbf{Imágenes} como slides
+      \end{itemize}
+      \vspace{0.4em}
+      \footnotesize\muted{\faInfoCircle\ Videos, imágenes, webcam y grabación son parte de la plataforma original y no los probé a fondo.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Cómo está armada}
+  \centering
+  \begin{tikzpicture}[node distance=8mm and 14mm]
+    \node[nd, minimum width=34mm, minimum height=14mm] (pres) {\faChalkboardTeacher\\\textbf{Ventana del presentador}};
+    \node[nd, minimum width=34mm, minimum height=14mm, right=30mm of pres] (aud) {\faTv\\\textbf{Ventana de la audiencia}};
+    \draw[ar, {Latex[length=2.2mm]}-{Latex[length=2.2mm]}] (pres) -- node[lb, above]{mismo navegador} node[lb, below]{comunicación directa} (aud);
+    \node[sv, below=12mm of pres, minimum width=34mm] (srv) {\faServer\ \textbf{Servidor}\\reenvía mensajes, genera QRs\\y guarda lo ya compartido};
+    \draw[ar, {Latex[length=2.2mm]}-{Latex[length=2.2mm]}] (pres) -- node[lb, left]{internet / Wi-Fi} (srv);
+    \node[ph, right=14mm of srv] (rem) {\faMobile*\ Control\\remoto};
+    \node[ph, right=4mm of rem] (qa) {\faMobile*\ Preguntas\\(Q\&A)};
+    \node[ph, right=4mm of qa, draw=ok, line width=1.2pt] (rev) {\faMobile*\ \textbf{Slide}\\\textbf{Review}};
+    \draw[ar] (rem) -- (srv);
+    \draw[ar] (qa.south) to[bend left=18] (srv.south east);
+    \draw[ar] (rev.south) to[bend left=22] (srv.south);
+    \node[lb, below=9mm of qa, text=ok] {nuevo};
+  \end{tikzpicture}
+
+  \vspace{1em}
+  \small\muted{El PDF nunca llega al servidor. Los celulares se unen a la “sesión” del presentador escaneando un QR.}
+\end{frame}
+
+% ------------------------------------------------------------------
+\section{Slide Review}
+\begin{frame}
+  \centering\vspace{1.5em}
+  {\Huge\color{acc} Slide Review}\par\vspace{0.8em}
+  {\Large Repasar la clase desde el celular, \textbf{sin spoilers}}\par\vspace{1.2em}
+  \muted{El feature nuevo}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{El problema}
+  \begin{itemize}
+    \item En clase, alguien se distrae 30 segundos y \alert{se perdió la slide anterior}
+    \item Quiere volver a mirarla, copiar una fórmula, guardarla\ldots
+    \item Compartir el PDF entero arruina la clase: \alert{ejercicios con la solución en la slide siguiente}
+    \item Y en esta herramienta el PDF ni siquiera está en el servidor
+  \end{itemize}
+  \vspace{1em}
+  \begin{block}{Objetivo}
+    Que el público pueda repasar \textbf{todo lo que ya se mostró}, y \textbf{nada de lo que viene}.
+  \end{block}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{La decisión clave: mandar fotos, no el archivo}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\color{bad}\faTimes\ Mandar el PDF + “hasta la página N”}
+        \small
+        \begin{itemize}
+          \item Hay que subir el archivo
+          \item El límite lo respeta el celular\ldots
+          \item \ldots{} y cualquiera con conocimientos técnicos lo saltea
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\color{ok}\faCheck\ Mandar una imagen por slide}
+        \small
+        \begin{itemize}
+          \item Cada slide se convierte en imagen \emph{cuando se proyecta}
+          \item Sólo esa imagen viaja a los celulares
+          \item El celular \textbf{no puede} mostrar lo que nunca recibió
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{1.2em}
+  \centering
+  \large Lo que viene \alert{no existe} en el celular. No hay nada que hackear.
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{1 · El presentador lo activa}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \shot[width=\linewidth]{05_review_modal}
+      \capt{Botón \textbf{Review}: QR, enlace y cantidad de alumnos conectados}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \shot[width=\linewidth]{06_audience_review_qr}
+      \capt{Al mismo tiempo, el público ve un QR grande}
+    \end{column}
+  \end{columns}
+  \vspace{0.8em}
+  \centering\small Se puede activar en cualquier momento, y ocultar el QR sin desconectar a nadie.
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{2 · El alumno sigue la clase en el celular}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.22\textwidth}
+      \centering
+      \shot[height=0.66\textheight]{07_phone_follow_s1}
+      \capt{Slide 1 en vivo}
+    \end{column}
+    \begin{column}{0.22\textwidth}
+      \centering
+      \shot[height=0.66\textheight]{08_phone_follow_s3}
+      \capt{El profe avanza: slide 3}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Modo \emph{Follow Live}}
+      \begin{itemize}
+        \item Muestra la slide que está proyectada ahora
+        \item Se actualiza sola cuando el presentador avanza
+        \item Botones para \textbf{descargar} o \textbf{copiar} la slide
+      \end{itemize}
+      \vspace{0.6em}
+      \shot[width=\linewidth]{09_presenter_badge}
+      \capt{El botón Review muestra cuántos están conectados}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{3 · Repasar lo que ya pasó}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.22\textwidth}
+      \centering
+      \shot[height=0.66\textheight]{10_phone_browse_s4}
+      \capt{Galería: slides 1 a 4}
+    \end{column}
+    \begin{column}{0.22\textwidth}
+      \centering
+      \shot[height=0.66\textheight]{12_phone_lightbox}
+      \capt{Tocar una: se agranda}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \textbf{Modo \emph{Browse Freely}}
+      \begin{itemize}
+        \item Todas las slides que ya se mostraron
+        \item Se abren en grande y se pasan deslizando
+        \item La slide 5 en adelante \textbf{no aparece}: todavía no se proyectó
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{4 · Volver atrás no le quita nada al público}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.6\textwidth}
+      \centering
+      \shot[width=\linewidth]{11b_audience_back_s2}
+      \capt{El presentador vuelve a la slide 2 para repasar\ldots}
+    \end{column}
+    \begin{column}{0.22\textwidth}
+      \centering
+      \shot[height=0.62\textheight]{11_phone_browse_after_back}
+      \capt{\ldots{} y el celular sigue teniendo 1 a 4}
+    \end{column}
+    \begin{column}{0.16\textwidth}
+      \small Cuenta el punto \textbf{más lejano} al que se llegó, no la slide actual.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{5 · Pausa: mostrar la solución sin que quede guardada}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.36\textwidth}
+      \centering
+      \shot[width=\linewidth]{13_review_paused_modal}
+      \capt{El presentador pausa las actualizaciones}
+    \end{column}
+    \begin{column}{0.36\textwidth}
+      \centering
+      \shot[width=\linewidth]{15_audience_solution}
+      \capt{Proyecta la solución (slide 5)\ldots}
+    \end{column}
+    \begin{column}{0.22\textwidth}
+      \centering
+      \shot[height=0.6\textheight]{14_phone_browse_paused}
+      \capt{\ldots{} y en el celular no aparece}
+    \end{column}
+  \end{columns}
+  \vspace{0.6em}
+  \centering\small Al reanudar, se comparte la slide que esté en pantalla en ese momento.\\
+  {\footnotesize\muted{Lo retenido no se filtra después: ni al volver a mostrar el QR ni si se corta la red del presentador.}}
+\end{frame}
+
+\input{desde_pc}
+
+% ------------------------------------------------------------------
+\begin{frame}{Cómo viaja una slide}
+  \centering
+  \begin{tikzpicture}[node distance=9mm and 20mm]
+    \node[nd, minimum height=13mm] (r) {El presentador\\muestra una slide};
+    \node[nd, right=of r, minimum height=13mm] (c) {Se saca una “foto”\\(imagen liviana)};
+    \node[nd, right=of c, minimum height=13mm] (m) {Se guarda en\\la compu del presentador};
+    \node[nd, below=of m, minimum height=13mm] (s) {Se envía\\(si no está en pausa)};
+    \node[sv, below=of c, minimum height=13mm] (sv) {El servidor la guarda\\y la reenvía (sólo acepta\\imágenes del presentador)};
+    \node[ph, below=of r, minimum height=13mm] (p) {Galería en\\cada celular};
+    \draw[ar] (r) -- (c);
+    \draw[ar] (c) -- (m);
+    \draw[ar] (m) -- (s);
+    \draw[ar] (s) -- (sv);
+    \draw[ar] (sv) -- (p);
+  \end{tikzpicture}
+
+  \vspace{1em}
+  \small
+  \begin{itemize}
+    \item La foto se recorta igual que en pantalla: \textbf{las notas del orador nunca salen}
+    \item El servidor guarda lo ya compartido: quien entra tarde lo recibe de ahí, sin molestar a los demás
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Las reglas, en resumen}
+  \centering\renewcommand{\arraystretch}{1.35}
+  \begin{tabular}{@{}>{\leavevmode\color{acc}\bfseries}l l@{}}
+    Se mostró una slide & queda disponible en los celulares \\
+    El presentador vuelve atrás & no se pierde nada \\
+    Salta de la 3 a la 20 & se comparten la 3 y la 20, \emph{no} las del medio \\
+    Llega un alumno tarde & recibe lo ya compartido (sólo él) \\
+    Se corta el Wi-Fi o recarga & baja sólo lo que le falta \\
+    Pausa & se proyecta, pero no se comparte \\
+    Se carga otro archivo & los celulares vacían su galería \\
+    Notas del orador & nunca se comparten \\
+  \end{tabular}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}{Además, de paso}
+  \begin{itemize}
+    \item \textbf{Modo offline}: la app guardaba en caché \emph{cualquier} respuesta, incluso errores
+      \begin{itemize}
+        \item Un error pasajero (p.\,ej.\ el hosting “despertando”) quedaba servido para siempre
+        \item Ahora sólo guarda respuestas correctas, y cada versión nueva arranca con caché limpia
+      \end{itemize}
+    \item \textbf{Contador de visitas}: intentaba escribir en una carpeta sin permisos
+    \item \textbf{Login para presentar}: sólo quien tiene usuario y contraseña puede abrir la vista del presentador (y gastar el plan); los alumnos siguen entrando sin login
+    \item \textbf{Deploy}: publicado en Render (plan gratuito), con un chequeo de salud propio
+  \end{itemize}
+\end{frame}
+
+\input{trafico}
+\input{consumo}
+
+% ------------------------------------------------------------------
+\begin{frame}{Limitaciones y próximos pasos}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \textbf{Limitaciones}
+      \small
+      \begin{itemize}
+        \item Sólo PDF: videos e imágenes no tienen Review
+        \item Si se cierra la ventana del presentador, termina la sesión (un corte de red sí se recupera solo)
+        \item Las imágenes pasan por el servidor: $\sim$2\,MB por alumno en una clase de 40 slides
+        \item Los alumnos entran con el enlace secreto, sin login (alcanza para un aula)
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \textbf{Ideas}
+      \small
+      \begin{itemize}
+        \item Review también para imágenes
+        \item Incluir lo dibujado en la pizarra
+        \item Descargar al final “todo lo visto” como PDF
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------
+\begin{frame}
+  \centering
+  \vspace{2em}
+  {\Huge ¡Gracias!}\par
+  \vspace{1em}
+  {\Large\color{acc}¿Preguntas?}\par
+  \vspace{2em}
+  \small\muted{Plataforma original: \texttt{presentations.damianoperri.it} \quad·\quad Feature: Slide Review}
+\end{frame}
+
+\input{apendice}
+
+\end{document}

@@ -1,0 +1,65 @@
+% Estilo compartido por las dos versiones de la presentación
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{lmodern}
+\usepackage{fontawesome5}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \hfill\usebeamerfont{footline}\color{gray}\insertframenumber\,/\,\inserttotalframenumber\hspace{1.2em}\vspace{0.6em}}
+
+\definecolor{bg}{HTML}{FFFFFF}
+\definecolor{fg}{HTML}{1E2330}
+\definecolor{acc}{HTML}{1F6FD1}
+\definecolor{acc2}{HTML}{B8620A}
+\definecolor{ok}{HTML}{1E8E57}
+\definecolor{bad}{HTML}{C92A2F}
+\definecolor{muted}{HTML}{6B7180}
+\definecolor{box}{HTML}{EEF2F8}
+
+\setbeamercolor{background canvas}{bg=bg}
+\setbeamercolor{normal text}{fg=fg}
+\setbeamercolor{frametitle}{fg=acc}
+\setbeamercolor{title}{fg=fg}
+\setbeamercolor{subtitle}{fg=acc}
+\setbeamercolor{itemize item}{fg=acc}
+\setbeamercolor{itemize subitem}{fg=muted}
+\setbeamercolor{enumerate item}{fg=acc}
+\setbeamercolor{alerted text}{fg=acc2}
+\setbeamercolor{block title}{bg=box,fg=acc}
+\setbeamercolor{block body}{bg=box,fg=fg}
+\setbeamercolor{note page}{bg=white,fg=black}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamertemplate{itemize items}{\textbullet}
+\setbeamertemplate{blocks}[rounded]
+
+\newcommand{\code}[1]{{\ttfamily\small\color{acc2}#1}}
+% Screenshot con borde fino y su epígrafe
+\newcommand{\shot}[2][]{{\setlength{\fboxsep}{0pt}\color{muted!60}\fbox{\includegraphics[#1]{#2}}}}
+\newcommand{\capt}[1]{\par\vspace{2pt}{\scriptsize\color{muted}#1}}
+\newcommand{\muted}[1]{{\color{muted}#1}}
+
+\tikzset{
+  nd/.style={draw=acc, fill=box, rounded corners=4pt, align=center, font=\footnotesize, text=fg, inner sep=5pt, line width=0.7pt},
+  ph/.style={nd, draw=acc2},
+  sv/.style={nd, draw=ok},
+  ar/.style={-{Latex[length=2.2mm]}, line width=0.8pt, color=muted},
+  lb/.style={font=\scriptsize, text=muted},
+}
+
+\title{Slide Review}
+\subtitle{Repasar la clase desde el celular, sin spoilers}
+\author{Matías López}
+\date{Sobre \emph{PDF Presentation Tool} (Damiano Perri)}
+\graphicspath{{img/}}
+

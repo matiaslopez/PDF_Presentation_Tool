@@ -1,0 +1,402 @@
+% Presentación: PDF Presentation Tool + feature "Slide Review"
+% Compilar:  pdflatex slide_review.tex   (dos veces)
+% Las notas van a la derecha de cada página (show notes on second screen=right),
+% así la propia herramienta detecta el "Beamer split mode" y las muestra en el
+% panel de notas del presentador.
+\documentclass[aspectratio=169,11pt]{beamer}
+\input{estilo}
+\usepackage{pgfpages}
+\setbeameroption{show notes on second screen=right}
+
+\begin{document}
+
+% ------------------------------------------------------------------
+\begin{frame}
+  \titlepage
+  \vspace{-1em}
+  \begin{center}\muted{\footnotesize Esta presentación se está mostrando con la propia herramienta}\end{center}
+\end{frame}
+\note{
+\begin{itemize}
+\item Presentarse. Contexto: herramienta open source de Damiano Perri para presentar PDFs en dos monitores.
+\item Le agregué un feature: \textbf{Slide Review}.
+\item Guiño: este PDF es un Beamer con notas a la derecha; la herramienta lo detecta solo y me muestra estas notas.
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\section{La plataforma}
+\begin{frame}{PDF Presentation Tool: qué es}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}
+        \item Presentador en una ventana, audiencia en otra (segundo monitor / proyector)
+        \item \textbf{Todo se dibuja en el navegador}: el archivo nunca se sube
+        \item Servidor mínimo: sirve la página, reenvía mensajes a los celulares, genera QRs y guarda las slides ya compartidas
+        \item PWA instalable, funciona offline
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{itemize}
+        \item[\faMobile*] Control remoto desde el celular (QR)
+        \item[\faQuestionCircle] Q\&A anónimo de la audiencia
+        \item[\faPen] Láser, spotlight, zoom, pizarra
+        \item[\faCoffee] Timer de recreo a pantalla completa
+        \item[\faVideo] Burbuja de webcam (WebRTC local)
+        \item[\faStickyNote] Notas del orador (Beamer / Google Docs)
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{
+\begin{itemize}
+\item Puntos clave: client-side, el server casi no hace nada.
+\item El PDF \textbf{nunca} sale del navegador del presentador. Esto va a importar mucho para el diseño del feature.
+\item Lista de features original: no es mía, es de la plataforma.
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\begin{frame}{Arquitectura}
+  \centering
+  \begin{tikzpicture}[node distance=8mm and 14mm]
+    \node[nd, minimum width=34mm, minimum height=14mm] (pres) {\faChalkboardTeacher\\\textbf{Ventana del presentador}};
+    \node[nd, minimum width=34mm, minimum height=14mm, right=30mm of pres] (aud) {\faTv\\\textbf{Ventana de la audiencia}};
+    \draw[ar, {Latex[length=2.2mm]}-{Latex[length=2.2mm]}] (pres) -- node[lb, above]{mismo navegador} node[lb, below]{comunicación directa} (aud);
+    \node[sv, below=12mm of pres, minimum width=34mm] (srv) {\faServer\ \textbf{Servidor}\\reenvía mensajes, genera QRs\\y guarda lo ya compartido};
+    \draw[ar, {Latex[length=2.2mm]}-{Latex[length=2.2mm]}] (pres) -- node[lb, left]{internet / Wi-Fi} (srv);
+    \node[ph, right=14mm of srv] (rem) {\faMobile*\ Control\\remoto};
+    \node[ph, right=4mm of rem] (qa) {\faMobile*\ Preguntas\\(Q\&A)};
+    \node[ph, right=4mm of qa, draw=ok, line width=1.2pt] (rev) {\faMobile*\ \textbf{Slide}\\\textbf{Review}};
+    \draw[ar] (rem) -- (srv);
+    \draw[ar] (qa.south) to[bend left=18] (srv.south east);
+    \draw[ar] (rev.south) to[bend left=22] (srv.south);
+    \node[lb, below=9mm of qa, text=ok] {nuevo};
+  \end{tikzpicture}
+
+  \vspace{1em}
+  \small\muted{Cada presentación abre una “sesión” con un enlace secreto; los celulares se unen escaneando un QR.}
+\end{frame}
+\note{
+\begin{itemize}
+\item Las dos ventanas viven en el mismo navegador y se hablan directo.
+\item Los celulares pasan por el servidor, que reenvía y guarda las slides ya compartidas de la sesión (para los que entran tarde).
+\item Slide Review se monta sobre la misma sesión que ya usaban Remoto y Q\&A. No inventé infraestructura nueva.
+\item Detalle con archivos: apéndice A1.
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\begin{frame}{Formatos soportados}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{block}{\faFilePdf\ PDF}
+        \small
+        \begin{itemize}
+          \item Hi-DPI en canvas
+          \item \textbf{Beamer}: página con ratio $>2.2$ $\Rightarrow$ mitad izq.\ = slide, mitad der.\ = notas
+          \item \textbf{Google Docs}: heurística que separa slide y notas por un hueco vertical
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{\faFilm\ Video}
+        \small
+        \begin{itemize}
+          \item Se cargan uno o varios archivos
+          \item Play, pausa, saltos y velocidad se replican en la pantalla de la audiencia
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{block}{\faImage\ Imágenes}
+        \small
+        \begin{itemize}
+          \item Varias imágenes = una “slide” por imagen
+          \item Mismas herramientas de navegación
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.8em}
+  \centering\footnotesize\muted{\faInfoCircle\ Video e imágenes son parte de la plataforma original: no los probé a fondo. Slide Review es sólo para PDF.}
+\end{frame}
+\note{
+\begin{itemize}
+\item Lo que más usé: PDF, y en particular Beamer con notas (como esta presentación).
+\item Video e imágenes: existen y están documentados, pero no los probé. Ser honesto con eso.
+\item Slide Review se desactiva para video/imágenes (muestra un aviso).
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\section{El feature}
+\begin{frame}{El problema}
+  \begin{itemize}
+    \item En clase, alguien se distrae 30 segundos y \alert{se perdió la slide anterior}
+    \item Quiere volver a mirarla, copiar una fórmula, sacarle foto\ldots
+    \item Opción obvia: compartir el PDF \faArrowRight\ \alert{spoilers} (respuestas de ejercicios, sorpresas, el final)
+    \item Y además: en esta herramienta \textbf{el PDF nunca sale del navegador} del presentador
+  \end{itemize}
+  \vspace{1em}
+  \begin{block}{Objetivo}
+    Que la audiencia pueda repasar \textbf{todo lo que ya se mostró}, y \textbf{nada de lo que viene}.
+  \end{block}
+\end{frame}
+\note{
+\begin{itemize}
+\item Motivación docente: el típico ``¿podés volver una?''.
+\item Pasar el PDF entero no sirve: arruina ejercicios y slides con respuesta.
+\item Restricción técnica: no hay PDF en el server.
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\begin{frame}{La idea}
+  \centering
+  \begin{tikzpicture}[node distance=18mm]
+    \node[nd, minimum width=30mm, minimum height=12mm] (b) {Botón \textbf{Review}\\en el presentador};
+    \node[nd, right=of b, minimum width=30mm, minimum height=12mm] (q) {QR grande\\en la pantalla};
+    \node[ph, right=of q, minimum width=30mm, minimum height=12mm] (g) {Galería en\\el celular};
+    \draw[ar] (b) -- (q);
+    \draw[ar] (q) -- node[lb, above=1pt]{escanean} (g);
+  \end{tikzpicture}
+
+  \vspace{1.5em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.45\textwidth}
+      \begin{itemize}
+        \item[\color{ok}\faCheck] Slides ya mostradas
+        \item[\color{ok}\faCheck] Ver en grande, deslizar, descargar
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{itemize}
+        \item[\color{bad}\faTimes] Slides futuras: \textbf{nunca llegan}
+        \item[\color{bad}\faTimes] Notas del orador: nunca llegan
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{
+\begin{itemize}
+\item Mismo patrón de UX que el Q\&A: QR en pantalla, la gente escanea.
+\item Notas: como capturamos sólo la mitad izquierda en Beamer (o la parte de arriba en GDocs), las notas nunca se envían.
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\begin{frame}{Decisión de diseño clave}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\color{bad}\faTimes\ Mandar el PDF + “página máxima”}
+        \small
+        \begin{itemize}
+          \item Requiere subir el archivo
+          \item El límite lo respeta el cliente\ldots
+          \item \ldots{} y se saltea con las herramientas de desarrollador del navegador
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\color{ok}\faCheck\ Mandar imágenes, slide por slide}
+        \small
+        \begin{itemize}
+          \item El presentador convierte cada slide en imagen \emph{cuando la muestra}
+          \item Sólo esa imagen viaja a los celulares
+          \item El celular \textbf{no puede} mostrar lo que nunca recibió
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{1.2em}
+  \centering
+  \large Seguridad \alert{estructural}, no por confianza en el cliente.
+\end{frame}
+\note{
+\begin{itemize}
+\item Esta es la slide más importante.
+\item Si el dato no está en el celular, no hay forma de hackearlo para verlo.
+\item El server guarda sólo las imágenes ya compartidas, nunca el PDF.
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\begin{frame}{Cómo viaja una slide}
+  \centering
+  \begin{tikzpicture}[node distance=9mm and 20mm]
+    \node[nd, minimum height=13mm] (r) {El presentador\\muestra una slide};
+    \node[nd, right=of r, minimum height=13mm] (c) {Se saca una “foto”\\(imagen liviana)};
+    \node[nd, right=of c, minimum height=13mm] (m) {Se guarda en\\la compu del presentador};
+    \node[nd, below=of m, minimum height=13mm] (s) {Se envía\\(si no está en pausa)};
+    \node[sv, below=of c, minimum height=13mm] (sv) {El servidor la guarda\\y la reenvía (sólo acepta\\imágenes del presentador)};
+    \node[ph, below=of r, minimum height=13mm] (p) {Galería en\\cada celular};
+    \draw[ar] (r) -- (c);
+    \draw[ar] (c) -- (m);
+    \draw[ar] (m) -- (s);
+    \draw[ar] (s) -- (sv);
+    \draw[ar] (sv) -- (p);
+  \end{tikzpicture}
+
+  \vspace{1.2em}
+  \small
+  \begin{itemize}
+    \item La foto se recorta igual que en pantalla: las notas del orador nunca salen
+    \item Además se avisa cuál slide está en vivo (modo \emph{Follow})
+  \end{itemize}
+\end{frame}
+\note{
+\begin{itemize}
+\item La foto se saca siempre, aunque Review esté apagado.
+\item Reusa la misma lógica de recorte que la pantalla (mitad izquierda en Beamer, parte de arriba en Google Docs).
+\item El server guarda las imágenes compartidas de la sesión en memoria; al cargar otro PDF se borran.
+\item Funciones concretas: apéndice A2.
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\begin{frame}{“High-water mark”: las reglas}
+  \begin{itemize}
+    \item \textbf{Volver atrás no quita acceso}: lo que se mostró, queda (el punto más lejano, no la slide actual)
+    \item \textbf{Llega alguien tarde}: el servidor le manda lo ya compartido, \emph{sólo a él}
+    \item \textbf{Se corta el Wi-Fi o recarga la página}: baja sólo lo que le falta (lo demás lo guardó el celular)
+    \item \textbf{Se corta la red del presentador}: se reconecta solo, sin echar a los alumnos
+    \item \textbf{Pausa}: se sigue capturando, pero no se envía; al reanudar se manda la slide actual
+    \item \textbf{Saltar de la 3 a la 20}: se comparten la 3 y la 20, \emph{no} la 4--19
+    \item \textbf{Otro archivo}: los celulares vacían su galería
+  \end{itemize}
+\end{frame}
+\note{
+\begin{itemize}
+\item La pausa sirve para, por ejemplo, mostrar una slide con la solución sin que quede en los celulares.
+\item Para recién llegados se respeta la pausa (el server sólo tiene lo enviado). Y lo retenido tampoco se filtra al reactivar Review o al reconectarse (arreglado en diciembre, apéndice A5).
+\item Saltar adelante: sólo se comparte lo que realmente se proyectó.
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\begin{frame}{La experiencia}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\faChalkboardTeacher\ Presentador}
+        \small
+        \begin{itemize}
+          \item Botón \textbf{Review} en la barra inferior, con badge de cantidad de alumnos
+          \item Modal con QR, URL y estado
+          \item \faPause\ Pausar / \faPlay\ reanudar actualizaciones
+          \item QR grande superpuesto en la pantalla de la audiencia
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{block}{\faMobile*\ Alumno}
+        \small
+        \begin{itemize}
+          \item \textbf{Follow Live}: espeja la slide actual
+          \item \textbf{Browse Freely}: galería de todo lo visto; tocar para ampliar, deslizar
+          \item \faDownload\ Descargar o \faCopy\ copiar la slide al portapapeles
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+\note{
+\begin{itemize}
+\item El portapapeles sólo acepta PNG, así que se convierte la imagen (WebP) en el momento de copiar.
+\item Follow muestra ``cargando'' si llega el current-page antes que la imagen.
+\end{itemize}
+}
+
+\input{desde_pc}
+
+% ------------------------------------------------------------------
+\begin{frame}{Demo}
+  \centering
+  \Large\faPlayCircle\ \ En vivo, con esta misma presentación
+  \vspace{1.5em}
+
+  \normalsize
+  \begin{enumerate}
+    \item Click en \textbf{Review} \faArrowRight\ aparece el QR
+    \item Escanear con el celular
+    \item Avanzar slides: aparecen en la galería
+    \item Volver atrás: no se pierde nada
+    \item Pausar, avanzar, reanudar
+  \end{enumerate}
+\end{frame}
+\note{
+\begin{itemize}
+\item Antes de arrancar: \code{npm run build \&\& PORT=8080 node server.js}, abrir \code{http://<IP-local>:8080} (no localhost, si no el QR apunta a localhost y el celular no llega). Sin \code{PRESENTER\_USER}/\code{PRESENTER\_PASS} no pide login.
+\item Celular en la misma red Wi-Fi.
+\item Mostrar en el celular: modo Follow, después Browse, descargar una.
+\item Mostrar el contador de alumnos en el botón.
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\begin{frame}{Además, de paso}
+  \begin{itemize}
+    \item \textbf{Modo offline}: la app guardaba en caché \emph{cualquier} respuesta, incluso errores
+      \begin{itemize}
+        \item Un error pasajero (p.\,ej.\ el hosting “despertando”) quedaba servido para siempre
+        \item Ahora sólo guarda respuestas correctas, y cada versión nueva arranca con caché limpia
+      \end{itemize}
+    \item \textbf{Contador de visitas}: intentaba escribir en una carpeta sin permisos
+    \item \textbf{Login para presentar}: sólo quien tiene usuario y contraseña puede abrir la vista del presentador (y gastar el plan); los alumnos siguen entrando sin login
+    \item \textbf{Deploy}: publicado en Render (plan gratuito), con un chequeo de salud propio
+  \end{itemize}
+  \vspace{1em}
+  \centering\small\muted{Detalle de archivos cambiados: apéndice A4}
+\end{frame}
+\note{
+\begin{itemize}
+\item El bug del caché lo encontré al deployar en Render: el plan free tiene cold start y una respuesta de error quedaba pegada.
+\end{itemize}
+}
+
+\input{trafico}
+\input{consumo}
+
+% ------------------------------------------------------------------
+\begin{frame}{Limitaciones y próximos pasos}
+  \begin{itemize}
+    \item Sólo PDF: video e imágenes no tienen Review (y no los probé)
+    \item Si se cierra la ventana del presentador, termina la sesión (un corte de red sí se recupera solo)
+    \item Las imágenes pasan por el servidor: $\sim$2\,MB por alumno en una clase de 40 slides
+    \item Los alumnos entran con el enlace secreto, sin login (alcanza para un aula)
+  \end{itemize}
+  \vspace{0.6em}
+  \textbf{Ideas}
+  \begin{itemize}
+    \item Soporte para imágenes (y miniaturas de video)
+    \item Incluir las anotaciones de la pizarra en la foto
+    \item Exportar al final “todo lo visto” como un PDF
+  \end{itemize}
+\end{frame}
+\note{
+\begin{itemize}
+\item Tráfico: ver slide anterior (medido, $\sim$50 KB por slide).
+\item Consumo real: ver slide de consumo (mediana 70 MB por clase).
+\end{itemize}
+}
+
+% ------------------------------------------------------------------
+\begin{frame}
+  \centering
+  \vspace{2em}
+  {\Huge ¡Gracias!}\par
+  \vspace{1em}
+  {\Large\color{acc}¿Preguntas?}\par
+  \vspace{2em}
+  \small\muted{Plataforma original: \texttt{presentations.damianoperri.it} \quad·\quad Feature: Slide Review}
+\end{frame}
+\note{
+\begin{itemize}
+\item Si hay tiempo: mostrar el Q\&A de la propia herramienta para recibir preguntas.
+\end{itemize}
+}
+
+\input{apendice}
+
+\end{document}
