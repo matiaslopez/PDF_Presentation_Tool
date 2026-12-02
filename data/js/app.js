@@ -95,6 +95,7 @@ async function handleFiles(files) {
     // Slide Review cache and tell any connected review clients to do the same.
     uiState.reviewImages.clear();
     uiState.reviewSentPages.clear();
+    uiState.reviewWithheldPages.clear();
     uiState.reviewPaused = false;
     remoteManager.sendDeckReset();
     updateReviewButton();

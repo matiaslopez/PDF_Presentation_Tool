@@ -32,5 +32,8 @@ export const uiState = {
   reviewActive: false,
   reviewImages: new Map(),
   reviewSentPages: new Set(),
+  // Pages put on screen while Review was paused: withheld from students
+  // until they're shown again with Review unpaused.
+  reviewWithheldPages: new Set(),
   reviewPaused: false,
 };

@@ -178,6 +178,14 @@ export function setNotesZoom(value) {
 function captureReviewPage(pageNum) {
   if (AppState.mediaType !== 'pdf') return;
 
+  // This page is on screen right now. Shown while paused → withhold it
+  // (even from a later sync); shown unpaused → it's fair game again.
+  if (uiState.reviewPaused) {
+    uiState.reviewWithheldPages.add(pageNum);
+  } else {
+    uiState.reviewWithheldPages.delete(pageNum);
+  }
+
   if (uiState.reviewImages.has(pageNum)) {
     sendReviewPage(pageNum, uiState.reviewImages.get(pageNum));
     return;
@@ -250,6 +258,8 @@ export function toggleReviewPause() {
  * mid-reconnect at the time — then make sure the current page is captured
  * and pointed to. sendReviewPage/pushReviewCurrentPage already skip
  * already-sent pages and no-op while paused, so this is always safe to call.
+ * Pages that were only ever shown while Review was paused are skipped:
+ * a sync after resuming must not leak what the pause withheld.
  *
  * Called both when Review is first turned on (so the slide already on
  * screen isn't left waiting for the next navigation) and after the
@@ -258,7 +268,10 @@ export function toggleReviewPause() {
  */
 export function syncReviewWithClients() {
   if (AppState.mediaType !== 'pdf') return;
-  uiState.reviewImages.forEach((dataUrl, pageNum) => sendReviewPage(pageNum, dataUrl));
+  uiState.reviewImages.forEach((dataUrl, pageNum) => {
+    if (uiState.reviewWithheldPages.has(pageNum)) return;
+    sendReviewPage(pageNum, dataUrl);
+  });
   captureReviewPage(AppState.currentPage);
   pushReviewCurrentPage(AppState.currentPage);
 }
