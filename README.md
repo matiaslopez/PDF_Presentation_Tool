@@ -99,6 +99,12 @@ pip install playwright        # uses the installed Google Chrome
 python3 tests/test_pausa.py   # starts its own server on port 8091; exits 1 on failure
 ```
 
+`tests/test_presenter_drop.mjs` checks that a presenter network drop doesn't kick students out (the server waits 60 s, `PRESENTER_GRACE_MS`, for the presenter to reconnect):
+
+```bash
+node tests/test_presenter_drop.mjs   # starts its own server on port 8092; exits 1 on failure
+```
+
 ## Keyboard Shortcuts
 
 | Key | Action |

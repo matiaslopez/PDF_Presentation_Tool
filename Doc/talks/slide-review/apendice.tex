@@ -74,7 +74,7 @@
     \code{page-image}     & presentador $\to$ celulares & una slide (dataURL WebP); el server la guarda \\
     \code{current-page}   & presentador $\to$ celulares & cuál está en vivo (Follow); el server la guarda \\
     \code{deck-reset}     & presentador $\to$ celulares & otro archivo: se vacían caché y galerías \\
-    \code{resume-session} & presentador $\to$ server & reconexión: retoma la sesión si el server todavía la tiene (ver A7) \\
+    \code{resume-session} & presentador $\to$ server & reconexión: retoma la sesión (60\,s de gracia, ver A7) \\
   \end{tabularx}
 
   \vspace{0.8em}
@@ -151,18 +151,20 @@
 \end{frame}
 
 % ------------------------------------------------------------------
-\begin{frame}{A7 · Bug abierto: un corte del presentador echa a los alumnos}
+\begin{frame}{A7 · Corte de red del presentador: bug y arreglo}
   \footnotesize
-  Al cerrarse el socket del presentador, \code{server.js} destruye la sesión enseguida (\code{session-closed} a todos) y \textbf{no verifica que sea el presentador actual}. Verificado con un cliente WebSocket contra el server:
+  Antes, al cerrarse el socket del presentador, \code{server.js} destruía la sesión enseguida (\code{session-closed} a todos) sin verificar que fuera el presentador actual:
 
   \vspace{0.4em}
   \renewcommand{\arraystretch}{1.2}
-  \begin{tabularx}{\textwidth}{@{}l X@{}}
-    \textbf{Corte limpio} & El server ve el cierre: los alumnos reciben “Presentation ended” y tienen que tocar \emph{Retry}. Al volver con \code{resume-session} la sesión es nueva, con \code{reviewPageCache} vacía: \textbf{quien entra después no recibe las slides anteriores}. \\
-    \textbf{Corte “a medias”} & El presentador se reconecta antes de que el server note la muerte del socket viejo (típico en Wi-Fi). Cuando el viejo por fin se cierra, \textbf{destruye la sesión que el nuevo retomó}: alumnos afuera, los nuevos reciben “Session not found” y lo que manda el presentador se descarta sin aviso. \\
+  \begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+    & \textbf{Antes} & \textbf{Ahora} \\\hline\noalign{\vspace{2pt}}
+    \textbf{Corte limpio} & Alumnos afuera (\emph{Retry}); la sesión vuelve vacía y quien entra después no recibe lo anterior & La sesión espera 60\,s un \code{resume-session}: los alumnos no se enteran y se puede seguir entrando \\
+    \textbf{Corte “a medias”} & El cierre tardío del socket viejo destruía la sesión que el nuevo había retomado & Se ignora el cierre de un socket que ya no es \code{session.presenter} \\
+    \textbf{Fin a propósito} & Cierre inmediato & Igual: el presentador cierra con código 1000 y la sesión termina al instante \\
   \end{tabularx}
 
   \vspace{0.5em}
-  \textbf{Arreglo propuesto:} en el \code{close}, ignorar el socket si ya no es \code{session.presenter}; y en vez de destruir al instante, esperar un tiempo de gracia a un \code{resume-session} antes de cerrar la sesión.
+  Si el presentador no vuelve en 60\,s (\code{PRESENTER\_GRACE\_MS}), la sesión se cierra como antes. Test: \code{tests/test\_presenter\_drop.mjs} (falla sin el arreglo, pasa con él).
 \end{frame}
 

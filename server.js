@@ -171,6 +171,32 @@ const wss = new WebSocketServer({ server, path: '/ws' });
  */
 const sessions = new Map();
 
+// How long a session survives after the presenter's socket drops
+// unexpectedly (Wi-Fi blip, laptop sleep). Within this window the presenter
+// can resume-session and students are never kicked out. An intentional end
+// (presenter closes with code 1000) destroys the session immediately.
+const PRESENTER_GRACE_MS = Number(process.env.PRESENTER_GRACE_MS) || 60000;
+
+function destroySession(sessionId, session) {
+  clearTimeout(session.graceTimer);
+  const closedMsg = JSON.stringify({ type: 'session-closed' });
+  [session.remotes, session.qaClients, session.reviewClients].forEach((set) => {
+    set.forEach((r) => {
+      try { r.send(closedMsg); r.close(1000, 'presenter-left'); } catch (_) {}
+    });
+  });
+  if (sessions.get(sessionId) === session) sessions.delete(sessionId);
+  console.log(`[ws] Session destroyed: ${sessionId}`);
+}
+
+// Send to the presenter only if it is currently connected (it may be inside
+// the grace window after a drop).
+function sendToPresenter(session, payload) {
+  if (session.presenter && session.presenter.readyState === 1) {
+    session.presenter.send(JSON.stringify(payload));
+  }
+}
+
 wss.on('connection', (ws) => {
   let role = null;       // 'presenter' | 'remote' | 'qa-audience' | 'review-audience'
   let sessionId = null;
@@ -196,6 +222,7 @@ wss.on('connection', (ws) => {
         // Clean up existing session with same ID
         if (sessions.has(sessionId)) {
           const old = sessions.get(sessionId);
+          clearTimeout(old.graceTimer);
           old.remotes.forEach((r) => {
             try { r.close(1000, 'session-reset'); } catch (_) {}
           });
@@ -232,8 +259,10 @@ wss.on('connection', (ws) => {
         sessionId = msg.sessionId;
         role = 'presenter';
 
-        const existing = sessions.get(sessionId);
+        let existing = sessions.get(sessionId);
         if (existing) {
+          clearTimeout(existing.graceTimer);
+          existing.graceTimer = null;
           existing.presenter = ws;
         } else {
           // Session is gone (e.g. server restarted) — nothing to resume,
@@ -248,7 +277,14 @@ wss.on('connection', (ws) => {
           });
         }
 
-        ws.send(JSON.stringify({ type: 'session-created', sessionId }));
+        existing = sessions.get(sessionId);
+        // Counts let the presenter UI restore its "N connected" badges.
+        ws.send(JSON.stringify({
+          type: 'session-created',
+          sessionId,
+          remoteCount: existing.remotes.size,
+          reviewCount: existing.reviewClients.size,
+        }));
         console.log(`[ws] Presenter resumed session ${sessionId}`);
         break;
       }
@@ -259,7 +295,7 @@ wss.on('connection', (ws) => {
         role = 'remote';
 
         const session = sessions.get(sessionId);
-        if (!session || !session.presenter || session.presenter.readyState !== 1) {
+        if (!session) {
           ws.send(JSON.stringify({ type: 'error', message: 'Session not found' }));
           ws.close(4004, 'session-not-found');
           return;
@@ -269,10 +305,10 @@ wss.on('connection', (ws) => {
         ws.send(JSON.stringify({ type: 'session-joined', sessionId }));
 
         // Notify presenter
-        session.presenter.send(JSON.stringify({
+        sendToPresenter(session, {
           type: 'remote-joined',
           remoteCount: session.remotes.size,
-        }));
+        });
 
         console.log(`[ws] Remote joined session ${sessionId} (${session.remotes.size} remotes)`);
         break;
@@ -284,7 +320,7 @@ wss.on('connection', (ws) => {
         role = 'qa-audience';
 
         const qaSession = sessions.get(sessionId);
-        if (!qaSession || !qaSession.presenter || qaSession.presenter.readyState !== 1) {
+        if (!qaSession) {
           ws.send(JSON.stringify({ type: 'error', message: 'Session not found' }));
           ws.close(4004, 'session-not-found');
           return;
@@ -302,7 +338,7 @@ wss.on('connection', (ws) => {
         role = 'review-audience';
 
         const reviewSession = sessions.get(sessionId);
-        if (!reviewSession || !reviewSession.presenter || reviewSession.presenter.readyState !== 1) {
+        if (!reviewSession) {
           ws.send(JSON.stringify({ type: 'error', message: 'Session not found' }));
           ws.close(4004, 'session-not-found');
           return;
@@ -326,10 +362,10 @@ wss.on('connection', (ws) => {
           ws.send(JSON.stringify({ type: 'current-page', pageNum: reviewSession.reviewCurrentPage }));
         }
 
-        reviewSession.presenter.send(JSON.stringify({
+        sendToPresenter(reviewSession, {
           type: 'review-client-joined',
           reviewCount: reviewSession.reviewClients.size,
-        }));
+        });
 
         console.log(`[ws] Review audience joined session ${sessionId} (${reviewSession.reviewClients.size} review clients)`);
         break;
@@ -339,7 +375,7 @@ wss.on('connection', (ws) => {
       case 'page-image': {
         if (role !== 'presenter' || !sessionId) return;
         const reviewS = sessions.get(sessionId);
-        if (!reviewS) return;
+        if (!reviewS || reviewS.presenter !== ws) return;
 
         reviewS.reviewPageCache.set(msg.pageNum, msg.dataUrl);
 
@@ -359,7 +395,7 @@ wss.on('connection', (ws) => {
       case 'current-page': {
         if (role !== 'presenter' || !sessionId) return;
         const curS = sessions.get(sessionId);
-        if (!curS) return;
+        if (!curS || curS.presenter !== ws) return;
 
         curS.reviewCurrentPage = msg.pageNum;
 
@@ -378,7 +414,7 @@ wss.on('connection', (ws) => {
       case 'deck-reset': {
         if (role !== 'presenter' || !sessionId) return;
         const resetS = sessions.get(sessionId);
-        if (!resetS) return;
+        if (!resetS || resetS.presenter !== ws) return;
 
         resetS.reviewPageCache.clear();
         resetS.reviewCurrentPage = null;
@@ -421,7 +457,7 @@ wss.on('connection', (ws) => {
       case 'state-update': {
         if (role !== 'presenter' || !sessionId) return;
         const session = sessions.get(sessionId);
-        if (!session) return;
+        if (!session || session.presenter !== ws) return;
 
         const update = JSON.stringify({
           type: 'state-update',
@@ -437,25 +473,30 @@ wss.on('connection', (ws) => {
     }
   });
 
-  ws.on('close', () => {
+  ws.on('close', (code) => {
     if (!sessionId) return;
     const session = sessions.get(sessionId);
     if (!session) return;
 
     if (role === 'presenter') {
-      // Notify all remotes and Q&A clients and destroy session
-      const closedMsg = JSON.stringify({ type: 'session-closed' });
-      session.remotes.forEach((r) => {
-        try { r.send(closedMsg); r.close(1000, 'presenter-left'); } catch (_) {}
-      });
-      session.qaClients.forEach((r) => {
-        try { r.send(closedMsg); r.close(1000, 'presenter-left'); } catch (_) {}
-      });
-      session.reviewClients.forEach((r) => {
-        try { r.send(closedMsg); r.close(1000, 'presenter-left'); } catch (_) {}
-      });
-      sessions.delete(sessionId);
-      console.log(`[ws] Session destroyed: ${sessionId}`);
+      // A stale socket (the presenter already resumed on a new one) closing
+      // late must not touch the live session.
+      if (session.presenter !== ws) return;
+
+      if (code === 1000) {
+        // Presenter ended the session on purpose.
+        destroySession(sessionId, session);
+        return;
+      }
+
+      // Unexpected drop: keep students connected and wait for resume-session.
+      clearTimeout(session.graceTimer);
+      session.graceTimer = setTimeout(() => {
+        if (sessions.get(sessionId) === session && session.presenter === ws) {
+          destroySession(sessionId, session);
+        }
+      }, PRESENTER_GRACE_MS);
+      console.log(`[ws] Presenter dropped from ${sessionId} (code ${code}); waiting ${PRESENTER_GRACE_MS / 1000}s for it to resume`);
     } else if (role === 'remote') {
       session.remotes.delete(ws);
       // Notify presenter of updated count

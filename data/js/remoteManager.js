@@ -69,6 +69,11 @@ function _openSocket({ resume, resolve, reject }) {
       case 'session-created':
         everConnected = true;
         reconnectAttempts = 0;
+        if (resume) {
+          remoteCount = msg.remoteCount || 0;
+          reviewCount = msg.reviewCount || 0;
+          if (_onReviewClientChange) _onReviewClientChange({ reviewCount });
+        }
         _fireStatusChange();
         if (resolve) resolve(sessionId);
         // A resumed session may have missed sends while the socket was
@@ -131,7 +136,9 @@ function disconnect() {
   everConnected = false;
   clearTimeout(reconnectTimer);
   if (ws) {
-    ws.close();
+    // Code 1000 tells the server this is an intentional end, so it closes
+    // the session right away instead of waiting for a reconnect.
+    ws.close(1000, 'presenter-ended');
     ws = null;
   }
   sessionId = null;

@@ -43,9 +43,9 @@ Because the PDF is loaded client-side only and never uploaded to the server (see
 *   **Audience page (`review.html`):** keeps a `pageNum -> dataUrl` map built only from received `page-image` messages, persisted in `localStorage` per session (`slidereview:<sessionId>`), so a reload or Wi-Fi reconnect re-downloads nothing. Two modes: *Follow Live* (the slide on screen now) and *Browse Freely* (gallery + full-screen swipeable viewer), with download and copy-to-clipboard (re-encoded to PNG; requires HTTPS).
 *   **Presenter reconnect (`remoteManager.js`):** after an unexpected drop the presenter reconnects with backoff and sends `resume-session`, which re-attaches to the existing session if the server still has it.
 
-**Known limitation (presenter drops):** when the presenter's socket closes, `server.js` destroys the session immediately (`session-closed` to every phone) without checking that the closed socket is still `session.presenter`. A clean drop therefore kicks students out (they must tap *Retry*) and empties `reviewPageCache`, so later joiners miss earlier slides. If the presenter reconnects before the server notices the old socket died, the old socket's eventual `close` destroys the session the new one resumed. See `Doc/talks/slide-review` (appendix A7).
+**Presenter drops (`server.js`):** when the presenter's socket closes unexpectedly, the session is kept for `PRESENTER_GRACE_MS` (default 60 s) waiting for `resume-session`; students stay connected and can still join (they get `reviewPageCache`). A close with code 1000 (the presenter ending the session on purpose, `remoteManager.disconnect()`) destroys it immediately. A close from a socket that is no longer `session.presenter` (a stale socket after a half-open drop) is ignored, and such sockets cannot push to the session. On resume the server reports `remoteCount`/`reviewCount` so the presenter UI restores its badges.
 
-**Tests:** `tests/test_pausa.py` (Playwright) checks that Pause never leaks withheld slides, including across a presenter reconnect.
+**Tests:** `tests/test_pausa.py` (Playwright) checks that Pause never leaks withheld slides, including across a presenter reconnect. `tests/test_presenter_drop.mjs` (raw WebSocket clients) checks that presenter drops don't kick students out.
 
 ## 2. Webcam Integration (`webcamManager.js`)
 
